@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Cleaner {
+  id    String @id @default(cuid())
+  name  String
+  rooms Room[]
+  tasks Task[]
+}
+
+model Room {
+  id                String         @id @default(cuid())
+  roomNumber        String         @unique
+  // Status values: "occupied", "dirty", "ready"
+  status            String         @default("ready")
+  guestName         String?
+  assignedCleanerId String?
+  assignedCleaner   Cleaner?       @relation(fields: [assignedCleanerId], references: [id])
+  tasks             Task[]
+  guestRequests     GuestRequest[]
+  updatedAt         DateTime       @updatedAt
+}
+
+model Task {
+  id                String   @id @default(cuid())
+  roomId            String
+  room              Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  title             String
+  // Type values: "cleaning", "guest_request", "other"
+  type              String   @default("cleaning")
+  // Status values: "pending", "completed"
+  status            String   @default("pending")
+  assignedCleanerId String?
+  assignedCleaner   Cleaner? @relation(fields: [assignedCleanerId], references: [id])
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model GuestRequest {
+  id                 String   @id @default(cuid())
+  rawMessage         String
+  roomNumber         String?
+  roomId             String?
+  room               Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  requestedAction    String?
+  taskOrNote         String?
+  needsClarification Boolean  @default(false)
+  // aiStatus values: "parsed", "ambiguous", "failed"
+  aiStatus           String   @default("parsed")
+  // reviewStatus values: "pending", "approved", "rejected"
+  reviewStatus       String   @default("pending")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model BookingEvent {
+  id         String   @id @default(cuid())
+  eventId    String   @unique
+  roomNumber String
+  // eventType values: "check_in", "check_out"
+  eventType  String
+  guestName  String?
+  occurredAt DateTime
+  createdAt  DateTime @default(now())
+}
