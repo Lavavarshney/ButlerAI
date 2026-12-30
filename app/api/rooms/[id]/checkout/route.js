@@ -45,7 +45,7 @@ export async function POST(request, { params }) {
             title: 'Standard checkout cleaning',
             type: 'cleaning',
             status: 'pending',
-            priority: 'medium',
+           
             assignedCleanerId: room.assignedCleanerId,
           },
         });
