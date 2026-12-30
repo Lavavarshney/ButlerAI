@@ -7,14 +7,16 @@ export default function RoomModal({
   cleaners,
   onClose,
   onActionSuccess,
+ 
 }) {
   const [selectedCleanerId, setSelectedCleanerId] = useState(
     room.assignedCleanerId || ''
   );
-  const [submitting, setSubmitting] = useState(false);
+  
+  const [submitting, setSubmitting] = useState(false); // State to indicate if an action is being submitted
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
+  const [success, setSuccess] = useState(''); // State to hold success messages
+  const [priority,setPriority]=useState(room.priority||'medium'); 
   async function handleAssignCleaner() {
     if (!selectedCleanerId) {
       setError('Please select a cleaner first.');
@@ -45,7 +47,38 @@ export default function RoomModal({
       setSubmitting(false);
     }
   }
-
+  function pending(room) {
+    const pend = room.tasks.filter((t) => (t.status === 'pending'));
+    console.log('Pending tasks:', pend);
+    return pend;
+  }
+  async function handleCheckIn()
+  {
+   setSubmitting(true);
+    setError('');
+    setSuccess('');
+    try
+    {
+      const response=await fetch(`api/rooms/${room.id}/checkin`,{
+        method: 'POST',
+      });
+      const data=await response.json();
+      if(!response.ok)
+      {
+        throw new Error(data.error || 'Failed to check in guest');
+      }
+       setSuccess(data.message || 'Guest checked in.');
+      await onActionSuccess(room.id);
+    }
+    catch(err)
+    {
+    setError(err.message);
+    }
+    finally
+    {
+    setSubmitting(false);
+    }
+  }
   async function handleCheckout() {
     setSubmitting(true);
     setError('');
@@ -63,6 +96,7 @@ export default function RoomModal({
 
       setSuccess(data.message || 'Guest checked out.');
       await onActionSuccess(room.id);
+      onClose();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -71,7 +105,7 @@ export default function RoomModal({
   }
 
   async function handleCompleteTask(taskId) {
-    setSubmitting(true);
+    setSubmitting(true); 
     setError('');
     setSuccess('');
 
@@ -87,6 +121,7 @@ export default function RoomModal({
 
       setSuccess(data.message || 'Task completed.');
       await onActionSuccess(room.id);
+      onClose();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -108,7 +143,7 @@ export default function RoomModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={onClose} //onClose callback to close the modal
             className="px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 rounded-lg"
           >
             Close
@@ -168,11 +203,12 @@ export default function RoomModal({
             <button
               type="button"
               onClick={handleAssignCleaner}
-              disabled={submitting}
+              disabled={submitting || !selectedCleanerId}
               className="px-4 py-2 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50"
             >
               Assign
             </button>
+            
           </div>
         </div>
 
@@ -189,7 +225,20 @@ export default function RoomModal({
             </button>
           </div>
         )}
-
+        {/* Check In Action */}
+        {room.status=='ready' && (
+        <div className="pt-1">
+            <button
+              type="button"
+              onClick={handleCheckIn}
+              disabled={submitting}
+              className="w-full py-2.5 text-sm font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 transition-colors"
+            >
+              Check In Guest
+            </button>
+          </div>  
+        )}
+       
         {/* Tasks List */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <h4 className="text-sm font-semibold text-slate-800">Tasks</h4>
@@ -197,7 +246,7 @@ export default function RoomModal({
             <p className="text-sm text-slate-400">No tasks for this room.</p>
           ) : (
             <ul className="space-y-2">
-              {room.tasks.map((task) => (
+              {pending(room).map((task) => (
                 <li
                   key={task.id}
                   className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg p-3 text-sm"

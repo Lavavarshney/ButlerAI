@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RoomCard from '@/components/RoomCard';
 import RoomModal from '@/components/RoomModal';
+import ManagerDashboard from '@/components/ManagerDashboard';
+import GuestRequestsPanel from '@/components/GuestRequestsPanel';
 import DashboardPage from '@/app/page';
 
 describe('RoomCard component', () => {
@@ -104,10 +106,59 @@ describe('DashboardPage component', () => {
     expect(screen.getByText('Loading rooms...')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText('Room 101')).toBeInTheDocument();
-      expect(screen.getByText('Room 102')).toBeInTheDocument();
-      expect(screen.getByText('Room 103')).toBeInTheDocument();
-      expect(screen.getByText(/Room 101 needs extra towels/)).toBeInTheDocument();
+      expect(screen.getByText('Rooms Ready')).toBeInTheDocument();
+      expect(screen.getByText('Ask Butler (AI Co-Pilot)')).toBeInTheDocument();
     });
+  });
+});
+
+describe('ManagerDashboard component', () => {
+  test('renders live KPIs and calls onOpenCleaner when clicking a cleaner', () => {
+    const onOpenCleaner = jest.fn();
+    const cleaners = [{ id: 'c1', name: 'Priya Patel' }];
+    const rooms = [
+      {
+        id: 'r1',
+        roomNumber: '301',
+        status: 'dirty',
+        assignedCleanerId: 'c1',
+        tasks: [{ id: 't1', status: 'pending' }],
+      },
+    ];
+
+    render(
+      <ManagerDashboard
+        rooms={rooms}
+        cleaners={cleaners}
+        guestRequests={[]}
+        onOpenFloor={jest.fn()}
+        onOpenUnassignedDirty={jest.fn()}
+        onOpenCleaner={onOpenCleaner}
+        onOpenRoomBoard={jest.fn()}
+        onRefresh={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText('Priya Patel')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Priya Patel'));
+    expect(onOpenCleaner).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'c1', name: 'Priya Patel', assignedCount: 1, pendingTasks: 1 })
+    );
+  });
+});
+
+describe('GuestRequestsPanel role modes', () => {
+  test('staff mode hides submit form and guest mode hides review queue', () => {
+    const { rerender } = render(
+      <GuestRequestsPanel guestRequests={[]} onRefresh={jest.fn()} mode="staff" />
+    );
+    expect(screen.queryByText('Submit Guest Request')).not.toBeInTheDocument();
+    expect(screen.getByText(/Pending Staff Review/)).toBeInTheDocument();
+
+    rerender(
+      <GuestRequestsPanel guestRequests={[]} onRefresh={jest.fn()} mode="guest" />
+    );
+    expect(screen.getByText('Submit Guest Request')).toBeInTheDocument();
+    expect(screen.queryByText(/Pending Staff Review/)).not.toBeInTheDocument();
   });
 });

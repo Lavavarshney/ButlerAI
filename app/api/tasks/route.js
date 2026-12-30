@@ -7,14 +7,18 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
     const roomId = searchParams.get('roomId');
-
+const sortedTasks = [
+  ...tasks.filter((t) => t.priority === 'high'),
+  ...tasks.filter((t) => t.priority === 'medium'),
+  ...tasks.filter((t) => t.priority === 'low'),
+];
     const where = {};
     if (status) where.status = status;
     if (roomId) where.roomId = roomId;
-
+     
     const tasks = await prisma.task.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{priority:sortedTasks},{createdAt: 'desc'}],
       include: {
         room: true,
         assignedCleaner: true,

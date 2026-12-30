@@ -12,6 +12,7 @@ export async function GET() {
           orderBy: { createdAt: 'desc' },
           include: { assignedCleaner: true },
         },
+
       },
     });
 

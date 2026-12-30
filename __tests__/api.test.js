@@ -7,6 +7,7 @@ import { PATCH as assignCleaner } from '@/app/api/rooms/[id]/assign/route';
 import { GET as getRoom } from '@/app/api/rooms/[id]/route';
 import { POST as submitGuestRequest } from '@/app/api/guest-requests/route';
 import { PATCH as reviewGuestRequest } from '@/app/api/guest-requests/[id]/review/route';
+import { POST as rebalanceRooms } from '@/app/api/rooms/rebalance/route';
 import prisma from '@/lib/prisma';
 import { parseGuestRequestWithAI } from '@/lib/groq';
 
@@ -14,16 +15,19 @@ jest.mock('@/lib/prisma', () => ({
   __esModule: true,
   default: {
     room: {
+      findMany: jest.fn(),
       findUnique: jest.fn(),
       update: jest.fn(),
     },
     cleaner: {
+      findMany: jest.fn(),
       findUnique: jest.fn(),
     },
     task: {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     guestRequest: {
       findUnique: jest.fn(),
@@ -242,5 +246,35 @@ describe('Guest request AI & review workflow', () => {
 
     expect(res.status).toBe(200);
     expect(mockTx.task.create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Cleaner workload rebalance API', () => {
+  test('moves dirty room from overloaded cleaner (>= 8 tasks) to lighter cleaner', async () => {
+    prisma.cleaner.findMany.mockResolvedValue([
+      { id: 'c1', name: 'Priya Patel' },
+      { id: 'c2', name: 'David Lee' },
+    ]);
+
+    const overloadedRooms = Array.from({ length: 8 }, (_, i) => ({
+      id: `r-${i}`,
+      roomNumber: `30${i + 1}`,
+      status: 'dirty',
+      assignedCleanerId: 'c1',
+      tasks: [{ id: `t-${i}`, status: 'pending' }],
+    }));
+
+    prisma.room.findMany.mockResolvedValue(overloadedRooms);
+    prisma.room.update.mockResolvedValue({});
+    prisma.task.updateMany.mockResolvedValue({});
+    prisma.$transaction.mockResolvedValue([]);
+
+    const res = await rebalanceRooms();
+    const data = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(data.movedCount).toBeGreaterThan(0);
+    expect(data.moves[0].assignedTo).toBe('David Lee');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 
-const rawEventSchema = z
+const rawEventSchema = z   
   .object({
-    eventId: z.string().min(1).optional(),
+    eventId: z.string().min(1).optional(),   
     event_id: z.string().min(1).optional(),
-    roomNumber: z.string().min(1).optional(),
+    roomNumber: z.string().min(1).optional(), 
     room: z.string().min(1).optional(),
     eventType: z.enum(['check_in', 'check_out', 'checkin', 'checkout']).optional(),
     type: z.enum(['check_in', 'check_out', 'checkin', 'checkout']).optional(),
@@ -31,14 +31,14 @@ const rawEventSchema = z
   });
 
 const batchSchema = z.object({
-  events: z.array(rawEventSchema).min(1),
+  events: z.array(rawEventSchema).min(1),   
 });
 
 // POST /api/booking-events - Ingest messy (duplicate / out-of-order) booking events
 export async function POST(request) {
   try {
     const body = await request.json();
-    const normalizedBody = Array.isArray(body.events)
+    const normalizedBody = Array.isArray(body.events)  //normalize input to always be an array of events
       ? body
       : { events: [body] };
 

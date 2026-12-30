@@ -27,7 +27,7 @@ export async function POST(request, { params }) {
       );
     }
 
-    // Update room to dirty and create a cleaning task if none is active
+    // Update room to dirty and create priority and create a cleaning task if none is active
     const result = await prisma.$transaction(async (tx) => {
       const updatedRoom = await tx.room.update({
         where: { id },
@@ -45,6 +45,7 @@ export async function POST(request, { params }) {
             title: 'Standard checkout cleaning',
             type: 'cleaning',
             status: 'pending',
+            priority: 'medium',
             assignedCleanerId: room.assignedCleanerId,
           },
         });

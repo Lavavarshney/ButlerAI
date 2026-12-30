@@ -51,6 +51,7 @@ export default function RoomCard({ room, onSelect }) {
             <span className="text-slate-400">None</span>
           )}
         </p>
+        
       </div>
     </button>
   );

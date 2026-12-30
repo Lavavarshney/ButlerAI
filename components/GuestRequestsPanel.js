@@ -5,6 +5,7 @@ import { useState } from 'react';
 export default function GuestRequestsPanel({
   guestRequests,
   onRefresh,
+  mode = 'both',
 }) {
   const [message, setMessage] = useState('');
   const [submittingId, setSubmittingId] = useState(null);
@@ -16,7 +17,7 @@ export default function GuestRequestsPanel({
   );
 
   async function handleSubmitRequest(e) {
-    e.preventDefault();
+    e.preventDefault(); // Prevent the default form submission behavior
     if (!message.trim()) return;
 
     setSubmittingId('submit-form');
@@ -46,7 +47,11 @@ export default function GuestRequestsPanel({
       setSubmittingId(null);
     }
   }
-
+  
+   
+ const reviewedRequests = guestRequests.filter(
+  (req) => req.reviewStatus !== 'pending'
+);
   async function handleReview(reqId, action) {
     setSubmittingId(reqId);
     setFeedback({ type: '', text: '' });
@@ -79,14 +84,16 @@ export default function GuestRequestsPanel({
     <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-6">
       <div>
         <h2 className="text-lg font-semibold text-slate-900">
-          Guest Requests (AI Assistant)
+          {mode === 'guest' ? 'Request Housekeeping' : mode === 'staff' ? 'AI Guest Requests Queue' : 'Guest Requests (AI Assistant)'}
         </h2>
         <p className="text-sm text-slate-500">
-          Submit a natural-language guest request. AI extracts details, and staff
-          approve before creating tasks.
+          {mode === 'guest'
+            ? 'Tell us what you need (e.g., extra towels, toiletries, or skip cleaning) and include your room number.'
+            : 'Review AI-parsed guest requests before creating actual room tasks.'}
         </p>
       </div>
 
+      {mode !== 'staff' && (
       <form onSubmit={handleSubmitRequest} className="space-y-3">
         <textarea
           rows={2}
@@ -95,7 +102,8 @@ export default function GuestRequestsPanel({
           placeholder='e.g. "Room 101: Can I have extra towels, and please skip cleaning today."'
           disabled={submittingId === 'submit-form'}
           className="w-full border border-slate-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
-        />
+          maxLength={200}
+       />
         <button
           type="submit"
           disabled={submittingId === 'submit-form' || !message.trim()}
@@ -103,8 +111,16 @@ export default function GuestRequestsPanel({
         >
           {submittingId === 'submit-form' ? 'Submitting...' : 'Submit Guest Request'}
         </button>
+        <p>{message.length}/200</p>
       </form>
-
+      )}
+      {mode !== 'guest' && reviewedRequests.length > 0 && (
+        <div className="text-sm text-slate-500">
+          {reviewedRequests.map((rec) => (
+            <div key={rec.id}>{rec.rawMessage} request</div>
+          ))} 
+        </div>
+      )}
       {feedback.text && (
         <div
           className={`text-sm px-3 py-2 rounded-lg border ${
@@ -118,7 +134,8 @@ export default function GuestRequestsPanel({
           {feedback.text}
         </div>
       )}
-
+    
+      {mode !== 'guest' && (
       <div className="space-y-3 pt-2 border-t border-slate-100">
         <h3 className="text-sm font-semibold text-slate-800">
           Pending Staff Review ({pendingRequests.length})
@@ -200,6 +217,7 @@ export default function GuestRequestsPanel({
           </div>
         )}
       </div>
+      )}
     </section>
   );
 }
